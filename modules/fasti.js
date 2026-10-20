@@ -250,6 +250,8 @@ function buildRezeptUnvollstaendigNotices(data) {
 // aktuelle Tag wird bewusst ausgenommen, damit die Doku noch bis Tagesende
 // nachgetragen werden kann, ohne sofort eine Meldung auszulösen.
 function buildDokuFehltNotices(data) {
+  if (data?.settings?.dokuPruefungDeaktiviert) return [];
+
   const notices = [];
   const todayComparable = getComparableFromDate(new Date());
   const fastStartComparable = getFastStartDatumComparable(data?.settings);

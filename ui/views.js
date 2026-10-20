@@ -966,7 +966,25 @@ function bindDateAutoFormat(input) {
   input.setAttribute("maxlength", "10");
   input.setAttribute("placeholder", input.getAttribute("placeholder") || "TT.MM.JJJJ");
   input.addEventListener("input", () => {
-    input.value = normalizeDeDateInput(input.value);
+    // Das bloße Neuzuweisen von input.value springt in den meisten Browsern
+    // IMMER ans Feldende, auch wenn sich der Text gar nicht ändert - ohne
+    // Gegenmaßnahme sprang der Cursor nach jedem Tastendruck ans Ende, sodass
+    // man z.B. nur den Tag mittendrin ändern wollte, aber der nächste
+    // Tastendruck am Ende statt an der gewünschten Stelle landete (Nutzer
+    // musste deshalb immer das komplette Feld löschen und neu eintippen).
+    // Fix: Position als "Anzahl Ziffern vor dem Cursor" merken (bleibt beim
+    // Einfügen/Entfernen der Trennpunkte stabil) und danach wiederherstellen.
+    const caret = input.selectionStart ?? input.value.length;
+    const digitsBeforeCaret = (input.value.slice(0, caret).match(/\d/g) || []).length;
+    const formatted = normalizeDeDateInput(input.value);
+    input.value = formatted;
+    let newPos = 0;
+    let digitsSeen = 0;
+    while (newPos < formatted.length && digitsSeen < digitsBeforeCaret) {
+      if (/\d/.test(formatted[newPos])) digitsSeen++;
+      newPos++;
+    }
+    input.setSelectionRange(newPos, newPos);
   });
   input.addEventListener("blur", () => {
     input.value = normalizeDeDateInput(input.value);
@@ -1946,7 +1964,10 @@ export async function triggerAutomaticBackupDownload(runtimeData) {
     const result = await exportBackup(runtimeData);
     downloadBlob(result.blob, result.filename);
     await markAutoBackupDownloadHandled(`Automatisches Backup "${result.filename}" heruntergeladen.`);
-    showToast(`Automatisches Backup heruntergeladen: ${result.filename}`, 6000);
+    // Bewusst kein showToast() mehr (Nutzerfeedback: die Meldung beim
+    // Öffnen der App wurde als störend empfunden) - der Download selbst
+    // läuft weiterhin ganz normal und unverändert im Hintergrund, nur ohne
+    // sichtbare Benachrichtigung darüber.
   } catch (err) {
     console.error("Automatischer Backup-Download fehlgeschlagen:", err);
   }
@@ -3056,6 +3077,12 @@ export function showSettingsView({ onLock }) {
       <h3 style="margin-top:20px;">FaSti</h3>
       <label class="check-chip"><input id="settingsFastiEnabled" type="checkbox" ${settings.fastiEnabled !== false ? "checked" : ""}> <span>FaSti aktiviert</span></label>
 
+      <label class="check-chip" style="margin-top:10px;"><input id="settingsDokuPruefungDeaktiviert" type="checkbox" ${settings.dokuPruefungDeaktiviert ? "checked" : ""}> <span>Doku-Prüfung deaktivieren</span></label>
+      <div id="dokuPruefungPinWrap" style="display:none;">
+        <label for="settingsDokuPruefungPin">PIN zum Aktivieren</label>
+        <input id="settingsDokuPruefungPin" type="password" inputmode="numeric" autocomplete="off">
+      </div>
+
       <label for="settingsBueroEmail">Büro-E-Mail-Adresse</label>
       <input id="settingsBueroEmail" type="email" autocomplete="off" value="${escapeHtml(settings.buero?.email || "")}" placeholder="buero@praxis.de">
 
@@ -3096,6 +3123,22 @@ export function showSettingsView({ onLock }) {
   bindCheckChipToggles(app);
   bindDateAutoFormat(document.getElementById("settingsFastStartDatum"));
 
+  // PIN-Feld nur einblenden, wenn die Doku-Prüfung-Deaktivierung gerade NEU
+  // aktiviert wird (war vorher aus, Checkbox jetzt an) - beim bloßen
+  // Anzeigen eines bereits aktivierten Zustands oder beim Deaktivieren ist
+  // keine PIN nötig.
+  (() => {
+    const checkbox = document.getElementById("settingsDokuPruefungDeaktiviert");
+    const pinWrap = document.getElementById("dokuPruefungPinWrap");
+    if (!checkbox || !pinWrap) return;
+    const wasAlreadyDeaktiviert = settings.dokuPruefungDeaktiviert === true;
+    const sync = () => {
+      pinWrap.style.display = checkbox.checked && !wasAlreadyDeaktiviert ? "block" : "none";
+    };
+    checkbox.addEventListener("change", sync);
+    sync();
+  })();
+
   document.getElementById("backDashboardFromSettingsBtn").onclick = () => {
     showDashboardView({ onLock });
   };
@@ -3123,6 +3166,8 @@ export function showSettingsView({ onLock }) {
     const jahresurlaubTageInput = document.getElementById("settingsJahresurlaubTage").value.trim();
     const jahresurlaubTage = jahresurlaubTageInput === "" ? 0 : Number(jahresurlaubTageInput);
     const fastiEnabled = document.getElementById("settingsFastiEnabled").checked;
+    const dokuPruefungDeaktiviert = document.getElementById("settingsDokuPruefungDeaktiviert").checked;
+    const dokuPruefungPin = document.getElementById("settingsDokuPruefungPin")?.value || "";
     const bueroEmail = document.getElementById("settingsBueroEmail").value.trim();
     const assessmentIntervalMonths = Number(document.getElementById("settingsAssessmentInterval").value);
 
@@ -3142,6 +3187,15 @@ export function showSettingsView({ onLock }) {
       throw new Error("Der Jahresurlaub muss als Zahl (Tage) eingegeben werden, z. B. 30.");
     }
 
+    // PIN nur beim NEU-Aktivieren prüfen (war vorher aus, soll jetzt an) -
+    // war es schon aktiviert, braucht ein erneutes Speichern derselben
+    // Einstellungsseite keine erneute PIN-Eingabe. Deaktivieren erfordert
+    // nie eine PIN.
+    const wasDokuPruefungDeaktiviert = getRuntimeData()?.settings?.dokuPruefungDeaktiviert === true;
+    if (dokuPruefungDeaktiviert && !wasDokuPruefungDeaktiviert && dokuPruefungPin !== "3010") {
+      throw new Error("Falsche PIN zum Aktivieren der Doku-Prüfung-Deaktivierung.");
+    }
+
     mutateRuntimeData((data) => {
       data.settings.therapistName = therapistName;
       data.settings.practiceAddress = practiceAddress;
@@ -3153,12 +3207,16 @@ export function showSettingsView({ onLock }) {
       data.settings.stundenStartsaldoMinuten = stundenStartsaldoMinuten;
       data.settings.jahresurlaubTage = jahresurlaubTage;
       data.settings.fastiEnabled = fastiEnabled;
+      data.settings.dokuPruefungDeaktiviert = dokuPruefungDeaktiviert;
       data.settings.buero = { email: bueroEmail };
       data.settings.assessmentIntervalMonths = assessmentIntervalMonths;
       data.settings.updatedAt = new Date().toISOString();
     });
 
     await queuePersistRuntimeData();
+
+    const dokuPruefungPinInput = document.getElementById("settingsDokuPruefungPin");
+    if (dokuPruefungPinInput) dokuPruefungPinInput.value = "";
 
     // Sofort wirksam machen, ohne dass ein erneutes Ein-/Ausloggen nötig
     // ist - "aus" blendet Button+Panel sofort aus, "an" baut sie (falls
@@ -3887,8 +3945,11 @@ export function showPatientenListeView({ onLock, searchText = "" } = {}) {
 // wiederholt und der Therapeut so auf einen Blick sieht, was beim letzten
 // Mal dokumentiert wurde, bevor er das Zielrezept überhaupt auswählt.
 function getLastQuickDocEntry(patient) {
-  const quickDocRezepte = sortRezepteForDisplay(patient.rezepte || []).filter((rezept) => rezept.abgegeben !== true);
-  const allEntries = quickDocRezepte.flatMap((rezept) =>
+  // Bewusst ALLE Rezepte des Patienten (auch bereits abgegebene) - sonst
+  // verschwindet der Vorschlag nach einem Rezeptwechsel, bis neu
+  // dokumentiert wurde, obwohl der letzte Text weiterhin die sinnvollste
+  // Vorlage ist.
+  const allEntries = (patient.rezepte || []).flatMap((rezept) =>
     (rezept.entries || []).map((entry) => ({ ...entry, rezeptId: rezept.rezeptId }))
   );
   if (allEntries.length === 0) return null;
