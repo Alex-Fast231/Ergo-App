@@ -1134,7 +1134,14 @@ export function deletePatient(homeId, patientId) {
   });
 }
 
+// Gibt die rezeptId des neu angelegten Rezepts zurück - wird u.a. von den
+// "Ohne Rezept-Angaben"-Buttons (Platzhalter-Rezept, siehe ui/views.js
+// zeitOhneRezeptBtn/quickDocOhneRezeptBtn) benötigt, um direkt nach dem
+// Anlegen mit leerem payload={} zu diesem Rezept weiterzuspringen. Die
+// eigentlichen Angaben (ICD-10, Arzt, Leitsymptomatik, Heilmittel) lassen
+// sich jederzeit später über Einrichtung → Patient → Rezept nachtragen.
 export function createRezept(homeId, patientId, payload) {
+  const rezeptId = generateId("rezept");
   mutateRuntimeData((data) => {
     const home = getHomeById(data, homeId);
     if (!home) throw new Error("Heim nicht gefunden");
@@ -1151,7 +1158,7 @@ export function createRezept(homeId, patientId, payload) {
       .filter((item) => item.type);
 
     patient.rezepte.push({
-      rezeptId: generateId("rezept"),
+      rezeptId,
       arzt: (payload.arzt || "").trim(),
       ausstell: (payload.ausstell || "").trim(),
       bg: !!payload.bg,
@@ -1181,6 +1188,7 @@ export function createRezept(homeId, patientId, payload) {
       doctorReports: []
     });
   });
+  return rezeptId;
 }
 
 export function updateRezept(homeId, patientId, rezeptId, payload) {

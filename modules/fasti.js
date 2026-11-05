@@ -593,13 +593,13 @@ export function buildFastiNotices(data) {
 // Sprachmodell.
 // ============================================================
 const INTENT_KEYWORDS = [
-  { intent: "assessment", words: ["assessment", "befund", "testung"] },
+  { intent: "assessment", words: ["assessment", "befund", "testung", "bbs", "sturzrisiko", "gleichgewicht"] },
   { intent: "rezept", words: ["rezept", "verordnung", "behandlung"] },
   { intent: "stunden", words: ["stunden", "saldo", "konto", "gearbeitet"] },
   { intent: "urlaub", words: ["urlaub", "resturlaub"] },
   { intent: "krank", words: ["krank", "krankheitstage"] },
   { intent: "zuzahlung", words: ["zuzahlung", "befreit", "befreiung"] },
-  { intent: "frist", words: ["frist", "ablauf", "läuft ab"] },
+  { intent: "frist", words: ["frist", "ablauf", "läuft ab", "abgelaufen"] },
   { intent: "nachbestellung", words: ["nachbestell", "bestell", "fax"] },
   { intent: "kilometer", words: ["kilometer", "km"] }
 ];
@@ -1020,7 +1020,7 @@ const FASTI_HELP_TEXT = "Das habe ich nicht verstanden. Ich kann helfen bei: Ass
 const FASTI_COMMANDS = {
   doku_schreiben: {
     kind: "mutation",
-    triggerWords: ["schreibe doku", "schreib doku", "dokumentiere", "trag doku ein", "trage doku ein", "doku eintragen", "in die doku", "notiere in der doku"]
+    triggerWords: ["schreibe doku", "schreib doku", "dokumentiere", "trag doku ein", "trage doku ein", "doku eintragen", "in die doku", "notiere in der doku", "doku schreiben", "behandlung eintragen"]
   },
   zeit_eintragen: {
     kind: "mutation",
@@ -1062,7 +1062,7 @@ const FASTI_COMMANDS = {
   nachbestellungsuebersicht_oeffnen: {
     kind: "navigation",
     needsPatient: false,
-    triggerWords: ["zeig nachbestellung", "öffne nachbestellung", "nachbestellungsübersicht", "nachbestellung anzeigen", "zeig die nachbestellliste"]
+    triggerWords: ["zeig nachbestellung", "öffne nachbestellung", "nachbestellungsübersicht", "nachbestellung anzeigen", "zeig die nachbestellliste", "folgerezept", "folgeverordnung"]
   },
   kilometer_oeffnen: {
     kind: "navigation",
@@ -1082,7 +1082,7 @@ const FASTI_COMMANDS = {
   doku_liste_oeffnen: {
     kind: "navigation",
     needsPatient: false,
-    triggerWords: ["zeig doku", "öffne doku", "doku anzeigen", "zeig die doku", "dokuliste", "doku-liste"]
+    triggerWords: ["zeig doku", "öffne doku", "doku anzeigen", "zeig die doku", "dokuliste", "doku-liste", "schnelldoku"]
   },
   abwesenheit_eintragen: {
     kind: "mutation",
@@ -1095,7 +1095,7 @@ const FASTI_COMMANDS = {
   freikuvert_bestellen: {
     kind: "mutation",
     needsPatient: false,
-    triggerWords: ["freikuvert bestellen", "freikuvert für", "bestelle freikuvert", "freiumschlag bestellen"]
+    triggerWords: ["freikuvert bestellen", "freikuvert für", "bestelle freikuvert", "freiumschlag bestellen", "kuvert"]
   },
   // Neuen Patienten/eine neue Einrichtung komplett per Freitext anzulegen
   // wäre wegen der vielen Pflicht-/Prüffelder (Arzt, ICD-10,
