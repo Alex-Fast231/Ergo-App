@@ -129,7 +129,7 @@ export const HILFE_KAPITEL = [
             `Im Dashboard auf **„Einrichtungen"** klicken.`,
             `In der Karte „Heimübersicht" den Bereich **„Neues Heim anlegen"** aufklappen.`,
             `Felder ausfüllen: **„Name"**, **„Adresse"**, **„Verwaltungs-E-Mail"**.`,
-            `Unter **„HB-Pauschale"** zwischen **„HB"** und **„HBHP"** wählen (Standard: HB).`,
+            `Unter **„HB-Pauschale"** zwischen **„HB"** und **„HBHP"** wählen – je nach Einrichtung.`,
             `Auf **„Heim speichern"** klicken.`
           ]},
           { typ: "text", text: `Über das Stift-Symbol ✎ an jeder Einrichtung lassen sich dieselben Felder nachträglich ändern (Button „Speichern") oder die Einrichtung über „Heim löschen" entfernen (mit Sicherheitsabfrage – löscht auch alle zugehörigen Patienten, Rezepte und Dokumentationen).` }
@@ -363,8 +363,7 @@ export const HILFE_KAPITEL = [
         stichwoerter: ["rezeptoptimierer", "optimierer", "optimieren", "optimale verordnung", "beste verordnung", "welches heilmittel", "diagnose eingeben", "diagnosegruppe", "heilmittelkatalog", "sb1", "sb2", "sb3", "en1", "en2", "en3", "ps1", "ps2", "ps3", "ps4", "mf", "sp", "hl", "pf"],
         bloecke: [
           { typ: "ueberschrift", text: `Zweck` },
-          { typ: "text", text: `Schlägt anhand einer eingegebenen Diagnose (ICD-10-Code oder Freitext wie „Schulterschmerz") automatisch das laut Ergo-Heilmittelkatalog passende Heilmittel (MF/SP/HL/PF) sowie Mengen-/Diagnosegruppen-Angaben vor. Zugrunde liegen die Diagnosegruppen SB1-3 (Erkrankungen Wirbelsäule/Gelenke/Extremitäten), EN1-3 (ZNS-/Nervenerkrankungen) und PS1-4 (Entwicklungs-, Verhaltens- und psychische Störungen). Es gibt in der Ergo-App kein Zertifikate-Konzept – anders als bei MLD/MT/KG-ZNS in der Physio-Version wird hier immer das im Katalog vorrangige Heilmittel der jeweiligen Gruppe vorgeschlagen.` },
-          { typ: "text", text: `**Wichtiger Hinweis zur Datengrundlage**: Die ICD-10-Zuordnung je Diagnosegruppe ist keine offizielle Anlage-2-Liste, sondern wurde anhand der Beispieldiagnosen aus dem Katalog „Maßnahmen der Ergotherapie" mit gängigen ICD-10-GM-Codes nachgebildet. Sie sollte vor abrechnungsrelevantem Einsatz geprüft werden. Aus demselben Grund wird „LHB" (langfristiger Heilmittelbedarf) in der Ergo-Version grundsätzlich mit „Nein" angezeigt.` },
+          { typ: "text", text: `Schlägt anhand einer eingegebenen Diagnose (ICD-10-Code oder Freitext wie „Schulterschmerz") automatisch das laut Ergo-Heilmittelkatalog passende Heilmittel (MF/SP/HL/PF) sowie Mengen-/Diagnosegruppen-Angaben vor. Zugrunde liegen die Diagnosegruppen SB1-3 (Erkrankungen Wirbelsäule/Gelenke/Extremitäten), EN1-3 (ZNS-/Nervenerkrankungen) und PS1-4 (Entwicklungs-, Verhaltens- und psychische Störungen).` },
           { typ: "ueberschrift", text: `Aufruf` },
           { typ: "text", text: `Dashboard → **„👤 Patienten"** → bei einem Patienten auf **„Rezeptoptimierer"** klicken.` },
           { typ: "ueberschrift", text: `Bedienung` },
@@ -373,11 +372,7 @@ export const HILFE_KAPITEL = [
             `Auf **„Optimale Verordnung finden"** klicken.`
           ]},
           { typ: "ueberschrift", text: `Ergebnis` },
-          { typ: "text", text: `Abschnitt **„✓ Beste Verordnung"** zeigt: empfohlenes Heilmittel (MF/SP/HL/PF), erkannte Diagnose, ICD-10-Code, Diagnosegruppe (z. B. „SB1 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (motorisch-funktionelle Schädigung)"), „Max. je VO", „Orient. Menge" (Einheiten). Zwei Buttons:` },
-          { typ: "liste", items: [
-            `**„Übernehmen"** – überträgt ICD-10, Leitsymptomatik und Heilmittel direkt in ein neues Rezept-Formular.`,
-            `**„PDF für Arzt-Fax"** – erzeugt ein druckbares Anschreiben an den Arzt mit allen Angaben.`
-          ]},
+          { typ: "text", text: `Abschnitt **„✓ Beste Verordnung"** zeigt: empfohlenes Heilmittel (MF/SP/HL/PF), erkannte Diagnose, ICD-10-Code, Diagnosegruppe (z. B. „SB1 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (motorisch-funktionelle Schädigung)"), „Max. je VO", „Orient. Menge" (Einheiten), sowie der Button **„PDF für Arzt-Fax"** – erzeugt ein druckbares Anschreiben an den Arzt mit allen Angaben. Eine eigene Rezept-Anlage direkt aus dem Vorschlag heraus gibt es bewusst nicht: Das Rezept muss immer zuerst vom Arzt ausgestellt werden, erst danach wird es über Einrichtung → Patient → „Neues Rezept anlegen" (Abschnitt 3.1) eingetragen.` },
           { typ: "text", text: `Weitere passende Optionen erscheinen unter „Weitere Optionen". Konnte eine Diagnose nicht zugeordnet werden: „Nicht erkannt: […] – bitte ICD-10-Code direkt eingeben oder manuell prüfen."` }
         ]
       }

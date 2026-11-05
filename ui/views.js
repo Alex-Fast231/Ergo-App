@@ -5723,8 +5723,7 @@ function renderOptimierungErgebnisCard(ergebnis, { primary = false } = {}) {
         ${ergebnis.bvb ? `<br><span class="pill-orange">Besonderer Verordnungsbedarf: ${escapeHtml(ergebnis.bvb)}</span>` : ""}
       </div>
       <div class="row" style="margin-top:10px;">
-        <button class="optimierungUebernehmenBtn" data-icd="${escapeHtml(ergebnis.icd)}" data-empfehlung="${escapeHtml(ergebnis.empfehlung)}" data-gruppe="${escapeHtml(ergebnis.gruppe)}" data-gruppelabel="${escapeHtml(ergebnis.gruppeLabel || '')}" data-maxprovo="${ergebnis.maxProVO}" data-orientierendemenge="${ergebnis.orientierendeMenge}" data-lhb="${ergebnis.lhb ? '1' : '0'}" data-eingabe="${escapeHtml(ergebnis.eingabe || ergebnis.icd)}">Übernehmen</button>
-        <button class="optimierungPdfBtn secondary" data-icd="${escapeHtml(ergebnis.icd)}" data-empfehlung="${escapeHtml(ergebnis.empfehlung)}" data-gruppe="${escapeHtml(ergebnis.gruppe)}" data-gruppelabel="${escapeHtml(ergebnis.gruppeLabel || '')}" data-maxprovo="${ergebnis.maxProVO}" data-orientierendemenge="${ergebnis.orientierendeMenge}" data-diagnose="${escapeHtml(ergebnis.diagnose || '')}" data-lhb="${ergebnis.lhb ? '1' : '0'}" data-bvb="${escapeHtml(ergebnis.bvb || '')}">PDF für Arzt-Fax</button>
+        <button class="optimierungPdfBtn" data-icd="${escapeHtml(ergebnis.icd)}" data-empfehlung="${escapeHtml(ergebnis.empfehlung)}" data-gruppe="${escapeHtml(ergebnis.gruppe)}" data-gruppelabel="${escapeHtml(ergebnis.gruppeLabel || '')}" data-maxprovo="${ergebnis.maxProVO}" data-orientierendemenge="${ergebnis.orientierendeMenge}" data-diagnose="${escapeHtml(ergebnis.diagnose || '')}" data-lhb="${ergebnis.lhb ? '1' : '0'}" data-bvb="${escapeHtml(ergebnis.bvb || '')}" data-eingabe="${escapeHtml(ergebnis.eingabe || ergebnis.icd)}">PDF für Arzt-Fax</button>
       </div>
     </div>
   `;
@@ -5809,58 +5808,25 @@ export function showRezeptoptimierungView({ onLock, homeId, patientId, returnTo 
     `;
   }
 
+  // Es gibt bewusst KEINE "Übernehmen"-Funktion, die den Vorschlag direkt in
+  // ein Rezept der App überträgt (Nutzervorgabe): das Rezept muss immer erst
+  // vom Arzt ausgestellt werden, ein in der App selbst angelegtes Rezept auf
+  // Basis einer bloßen Empfehlung wäre fachlich falsch. Die einzige Aktion
+  // ist daher "PDF für Arzt-Fax" - sie speichert die Diagnose-Zuordnung
+  // zugleich in "Zuletzt verwendete Diagnosen" (siehe oben im Formular), da
+  // genau hier der Vorschlag tatsächlich final an den Arzt geht.
   function bindErgebnisActions(container) {
-    container.querySelectorAll(".optimierungUebernehmenBtn").forEach((btn) => {
+    container.querySelectorAll(".optimierungPdfBtn").forEach((btn) => {
       btn.onclick = async () => {
         const icd10 = btn.dataset.icd;
         const empfehlung = btn.dataset.empfehlung;
         const gruppe = btn.dataset.gruppe;
         const gruppeLabel = btn.dataset.gruppelabel;
-        const maxProVO = btn.dataset.maxprovo;
-        const orientierendeMenge = btn.dataset.orientierendemenge;
-        const lhb = btn.dataset.lhb === "1";
-        const eingabe = btn.dataset.eingabe;
-        // Bei langfristigem Heilmittelbedarf (LHB) darf die verordnete Menge
-        // über dem Regelfall-Höchstwert je VO liegen (orientierende Menge
-        // aus dem Heilmittelkatalog statt pauschal maxProVO).
-        const empfohleneMenge = lhb ? (orientierendeMenge || maxProVO) : maxProVO;
-
-        try {
-          saveDiagnoseZuordnung(homeId, patientId, {
-            input: eingabe,
-            icd10,
-            gruppe,
-            gruppeLabel,
-            empfehlung
-          });
-          await queuePersistRuntimeData();
-
-          showCreateRezeptView({
-            onLock,
-            homeId,
-            patientId,
-            returnTo,
-            prefill: {
-              icd10,
-              leitsymptomatik: getDefaultLeitsymptomatik(gruppe),
-              itemType: EMPFEHLUNG_ZU_ITEM_TYPE[empfehlung] || "MF",
-              count: empfohleneMenge || ""
-            }
-          });
-        } catch (err) {
-          console.error(err);
-          alert(err?.message || "Diagnose-Zuordnung konnte nicht gespeichert werden.");
-        }
-      };
-    });
-
-    container.querySelectorAll(".optimierungPdfBtn").forEach((btn) => {
-      btn.onclick = () => {
         const ergebnis = {
-          icd: btn.dataset.icd,
-          empfehlung: btn.dataset.empfehlung,
-          gruppe: btn.dataset.gruppe,
-          gruppeLabel: btn.dataset.gruppelabel,
+          icd: icd10,
+          empfehlung,
+          gruppe,
+          gruppeLabel,
           maxProVO: btn.dataset.maxprovo,
           orientierendeMenge: btn.dataset.orientierendemenge,
           diagnose: btn.dataset.diagnose,
@@ -5869,6 +5835,19 @@ export function showRezeptoptimierungView({ onLock, homeId, patientId, returnTo 
         };
         const bodyHtml = buildOptimierungLetterHtml(ergebnis);
         openHtmlDocument("Verordnungsvorschlag", bodyHtml, { autoPrint: false });
+
+        try {
+          saveDiagnoseZuordnung(homeId, patientId, {
+            input: btn.dataset.eingabe,
+            icd10,
+            gruppe,
+            gruppeLabel,
+            empfehlung
+          });
+          await queuePersistRuntimeData();
+        } catch (err) {
+          console.error(err);
+        }
       };
     });
   }
